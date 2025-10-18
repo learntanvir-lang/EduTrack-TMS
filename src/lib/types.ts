@@ -57,6 +57,7 @@ export interface CustomExamField {
   title: string;
   type: 'text' | 'date';
   value: string; // Store date as ISO string
+  icon?: string;
 }
 
 export interface Exam {

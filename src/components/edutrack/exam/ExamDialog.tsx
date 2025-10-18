@@ -50,12 +50,14 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Label } from "@/components/ui/label";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { IconPicker, IconName } from "../IconPicker";
 
 const customFieldSchema = z.object({
   id: z.string(),
   title: z.string().min(1, "Field title is required"),
   type: z.enum(['text', 'date']),
   value: z.string().min(1, "Field value is required"),
+  icon: z.string().optional(),
 });
 
 const examSchema = z.object({
@@ -548,7 +550,20 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
                   <h3 className="text-md font-medium mb-2">Additional Information</h3>
                   <div className="space-y-4">
                     {customFields.map((field, index) => (
-                      <div key={field.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end p-2 border rounded-md">
+                      <div key={field.id} className="grid grid-cols-[auto_1fr_1fr_auto] gap-2 items-end p-2 border rounded-md">
+                           <FormField
+                            control={form.control}
+                            name={`customFields.${index}.icon`}
+                            render={({ field: iconField }) => (
+                              <FormItem>
+                                <FormLabel className="sr-only">Icon</FormLabel>
+                                <FormControl>
+                                  <IconPicker value={iconField.value as IconName} onChange={iconField.onChange} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
                           <FormField
                             control={form.control}
                             name={`customFields.${index}.title`}
@@ -620,10 +635,10 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'text', value: '' })}>
+                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'text', value: '', icon: undefined })}>
                           <FileText className="mr-2 h-4 w-4" /> Text Field
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'date', value: new Date().toISOString() })}>
+                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'date', value: new Date().toISOString(), icon: undefined })}>
                           <CalendarFieldIcon className="mr-2 h-4 w-4" /> Date Field
                         </DropdownMenuItem>
                       </DropdownMenuContent>

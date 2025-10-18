@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
 import { DeleteConfirmationDialog } from "../DeleteConfirmationDialog";
+import { getIcon, IconName } from "../IconPicker";
 
 interface ExamItemProps {
   exam: Exam;
@@ -148,15 +149,18 @@ function ExamItem({ exam }: ExamItemProps) {
             )}
              {exam.customFields && exam.customFields.length > 0 && (
                 <div className="pt-2 space-y-1">
-                  {exam.customFields.map(field => (
-                    <p key={field.id} className="text-sm flex items-center gap-2">
-                      <FileText className="h-3 w-3" />
-                      <span className="font-semibold">{field.title}:</span>
-                      <span>
-                        {field.type === 'date' ? format(new Date(field.value), "d MMM, yyyy") : field.value}
-                      </span>
-                    </p>
-                  ))}
+                  {exam.customFields.map(field => {
+                    const Icon = getIcon(field.icon as IconName);
+                    return (
+                        <p key={field.id} className="text-sm flex items-center gap-2">
+                        {Icon ? <Icon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+                        <span className="font-semibold">{field.title}:</span>
+                        <span>
+                            {field.type === 'date' ? format(new Date(field.value), "d MMM, yyyy") : field.value}
+                        </span>
+                        </p>
+                    )
+                  })}
                 </div>
               )}
           </div>
