@@ -127,8 +127,8 @@ function ExamItem({ exam }: ExamItemProps) {
               {(examDetailsBySubject.length > 0 ? examDetailsBySubject : (exam.subjectIds || []).map(sId => ({subjectName: subjects.find(s => s.id === sId)?.name, chapters: ''}))).map((detail, index) => detail && detail.subjectName && (
                 <Badge key={index} variant={isPast ? (exam.isCompleted ? 'default' : 'destructive') : 'secondary'} className={cn('px-3 py-1 text-sm', 
                     isPast ? 
-                        (exam.isCompleted ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800') : 
-                        'bg-blue-100 text-blue-800'
+                        (exam.isCompleted ? 'bg-green-100 text-green-800 hover:bg-green-100' : 'bg-red-100 text-red-800 hover:bg-red-100') : 
+                        'bg-blue-100 text-blue-800 hover:bg-blue-100'
                 )}>
                   {detail.subjectName}{detail.chapters && ` - ${detail.chapters}`}
                 </Badge>
