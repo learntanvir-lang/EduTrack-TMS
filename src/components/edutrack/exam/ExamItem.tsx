@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ExamDialog } from "./ExamDialog";
-import { Pen, Calendar, Check, X, Trash2, Award, ShieldCheck, ShieldAlert, FileText } from "lucide-react";
+import { Pen, Calendar, Check, X, Trash2, Award, ShieldCheck, ShieldAlert, FileText, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Countdown } from "../Countdown";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ import {
 import { MoreHorizontal } from "lucide-react";
 import { DeleteConfirmationDialog } from "../DeleteConfirmationDialog";
 import { getIcon, IconName } from "../IconPicker";
+import { Separator } from "../ui/separator";
 
 interface ExamItemProps {
   exam: Exam;
@@ -77,20 +78,20 @@ function ExamItem({ exam }: ExamItemProps) {
   return (
     <>
       <Card className={cn(
-          "transition-all duration-300 w-full",
+          "transition-all duration-300 w-full flex flex-col",
           isPast ? 
             (exam.isCompleted ? "bg-green-50 border-green-200 shadow-lg shadow-green-500/20 hover:shadow-xl hover:shadow-green-500/40 hover:-translate-y-1" : "bg-red-50 border-red-200 shadow-lg shadow-red-500/20 hover:shadow-xl hover:shadow-red-500/40 hover:-translate-y-1") :
             "bg-blue-50 border-blue-200 shadow-lg shadow-blue-500/20 hover:shadow-xl hover:shadow-blue-500/40 hover:-translate-y-1"
       )}>
         <CardHeader className="pb-4">
           <div className="flex justify-between items-start">
-            <div className="flex-1 space-y-1">
-              <CardTitle className="font-bold text-xl text-foreground mb-4">
+            <div className="flex-1 space-y-2">
+              <CardTitle className="font-bold text-xl text-foreground">
                 {exam.name}
               </CardTitle>
-              {exam.showEligibility && (
+               {exam.showEligibility && (
                  <Badge variant="outline" className={cn(
-                     "text-xs font-bold pointer-events-none mt-[10px]", 
+                     "text-xs font-bold pointer-events-none", 
                      exam.isEligible ? "bg-green-100 text-green-800 border-green-200" : "bg-red-100 text-red-800 border-red-200"
                   )}>
                     {exam.isEligible ? <ShieldCheck className="h-3 w-3 mr-1" /> : <ShieldAlert className="h-3 w-3 mr-1" />}
@@ -121,78 +122,90 @@ function ExamItem({ exam }: ExamItemProps) {
             </DropdownMenu>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4 px-6 pb-4">
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <div className="flex flex-wrap gap-1">
+        <CardContent className="space-y-4 px-6 pb-4 flex-grow">
+           <div className="space-y-2 text-sm text-muted-foreground">
               {(examDetailsBySubject.length > 0 ? examDetailsBySubject : (exam.subjectIds || []).map(sId => ({subjectName: subjects.find(s => s.id === sId)?.name, chapters: ''}))).map((detail, index) => detail && detail.subjectName && (
                 <Badge key={index} variant={isPast ? (exam.isCompleted ? 'default' : 'destructive') : 'secondary'} className={cn('px-3 py-1 text-sm', 
                     isPast ? 
-                        (exam.isCompleted ? 'bg-green-100 text-green-800 hover:bg-green-100' : 'bg-red-100 text-red-800 hover:bg-red-100') : 
-                        'bg-blue-100 text-blue-800 hover:bg-blue-100'
+                        (exam.isCompleted ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800') : 
+                        'bg-blue-100 text-blue-800'
                 )}>
                   {detail.subjectName}{detail.chapters && ` - ${detail.chapters}`}
                 </Badge>
               ))}
             </div>
-            <p className={cn("flex items-center gap-2 pt-2 text-base font-semibold", isPast ? "text-foreground" : "text-primary")}>
-              <Calendar className="h-4 w-4" /> {format(new Date(exam.date), "d MMMM, yyyy, p")}
-            </p>
-            {exam.examFee != null && exam.examFee > 0 && (
-                <div className="flex items-center gap-4 text-sm font-medium pt-2">
-                    <span>Fee: <span className="font-bold">{exam.examFee}</span></span>
-                    <span>Status: 
-                        <span className={cn("font-bold", exam.isFeePaid ? 'text-green-600' : 'text-red-600')}>
-                            {exam.isFeePaid ? ' Paid' : ' Not Paid'}
+
+            <div className="text-sm text-muted-foreground space-y-1">
+                {exam.examFee != null && exam.examFee > 0 && (
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                        <span>Fee: <span className="font-bold">{exam.examFee}</span></span>
+                        <span>| Status: 
+                            <span className={cn("font-bold", exam.isFeePaid ? 'text-green-600' : 'text-red-600')}>
+                                {exam.isFeePaid ? ' Paid' : ' Not Paid'}
+                            </span>
                         </span>
-                    </span>
-                </div>
-            )}
-             {exam.customFields && exam.customFields.length > 0 && (
-                <div className="pt-2 space-y-1">
-                  {exam.customFields.map(field => {
-                    const Icon = getIcon(field.icon as IconName);
-                    return (
-                        <p key={field.id} className="text-sm flex items-center gap-2">
-                        {Icon ? <Icon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
-                        <span className="font-semibold">{field.title}:</span>
-                        <span>
-                            {field.type === 'date' ? format(new Date(field.value), "d MMM, yyyy") : field.value}
-                        </span>
-                        </p>
-                    )
-                  })}
-                </div>
-              )}
-          </div>
-          {!isPast ? (
-            <Countdown 
-              targetDate={exam.date} 
-              isPastOrCompleted={false} 
-              variant="bordered"
-              boxClassName="bg-primary/10"
-            />
-          ) : exam.isCompleted && exam.marksObtained != null && exam.totalMarks != null ? (
-            <div className={cn("flex items-center justify-center gap-4 rounded-lg border p-3",
-              isGoodScore ? 'bg-green-100 border-green-500' : 'bg-red-100 border-red-500'
-            )}>
-              <Award className={cn("h-8 w-8", isGoodScore ? 'text-green-600' : 'text-red-600')} />
-              <div className="flex items-baseline gap-2">
-                <span className="text-sm font-medium text-muted-foreground">SCORE:</span>
-                <span className="text-2xl font-bold text-foreground">{exam.marksObtained}</span>
-                <span className="text-base text-muted-foreground">out of</span>
-                <span className="text-2xl font-bold text-foreground">{exam.totalMarks}</span>
-              </div>
+                    </div>
+                )}
+                {exam.customFields && exam.customFields.length > 0 && (
+                    <div className="pt-2 space-y-1">
+                    {exam.customFields.map(field => {
+                        const Icon = getIcon(field.icon as IconName);
+                        return (
+                            <p key={field.id} className="text-sm flex items-center gap-2">
+                            {Icon ? <Icon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+                            <span className="font-semibold">{field.title}:</span>
+                            <span>
+                                {field.type === 'date' ? format(new Date(field.value), "d MMM, yyyy") : field.value}
+                            </span>
+                            </p>
+                        )
+                    })}
+                    </div>
+                )}
             </div>
-          ) : (
-             <Countdown 
-                targetDate={exam.date} 
-                isPastOrCompleted={true}
-                variant="bordered"
-            />
-          )}
+
+            <Separator className="my-4" />
+
+            <div className="space-y-2">
+                 <p className={cn("flex items-center gap-2 text-base font-semibold", isPast ? "text-foreground" : "text-primary")}>
+                    <Calendar className="h-4 w-4" /> {format(new Date(exam.date), "d MMMM, yyyy")}
+                </p>
+                <p className={cn("flex items-center gap-2 text-base font-semibold", isPast ? "text-foreground" : "text-primary")}>
+                    <Clock className="h-4 w-4" /> {format(new Date(exam.date), "p")}
+                </p>
+            </div>
+
+            <div className="pt-2">
+              {!isPast ? (
+                <Countdown 
+                  targetDate={exam.date} 
+                  isPastOrCompleted={false} 
+                  variant="bordered"
+                  boxClassName="bg-primary/10"
+                />
+              ) : exam.isCompleted && exam.marksObtained != null && exam.totalMarks != null ? (
+                <div className={cn("flex items-center justify-center gap-4 rounded-lg border p-3",
+                  isGoodScore ? 'bg-green-100 border-green-500' : 'bg-red-100 border-red-500'
+                )}>
+                  <Award className={cn("h-8 w-8", isGoodScore ? 'text-green-600' : 'text-red-600')} />
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-sm font-medium text-muted-foreground">SCORE:</span>
+                    <span className="text-2xl font-bold text-foreground">{exam.marksObtained}</span>
+                    <span className="text-base text-muted-foreground">out of</span>
+                    <span className="text-2xl font-bold text-foreground">{exam.totalMarks}</span>
+                  </div>
+                </div>
+              ) : (
+                <Countdown 
+                    targetDate={exam.date} 
+                    isPastOrCompleted={true}
+                    variant="bordered"
+                />
+              )}
+            </div>
         </CardContent>
         {isPast && (
-          <CardFooter className="flex justify-between gap-2">
+          <CardFooter className="flex justify-between gap-2 pt-4">
             <div className="flex w-full items-center space-x-2">
                   <Button
                       onClick={() => handleStatusChange(false)}
@@ -228,3 +241,4 @@ function ExamItem({ exam }: ExamItemProps) {
   );
 }
 export default memo(ExamItem);
+
