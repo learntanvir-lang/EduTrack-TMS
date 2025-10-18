@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { CalendarIcon, Check, ChevronsUpDown, X, Eye, EyeOff, PlusCircle, MoreVertical, Edit, Trash2, FileText, Calendar as CalendarFieldIcon, Droplet } from "lucide-react";
+import { CalendarIcon, Check, ChevronsUpDown, X, Eye, EyeOff, PlusCircle, MoreVertical, Edit, Trash2, FileText, Calendar as CalendarFieldIcon, GripVertical } from "lucide-react";
 import { format } from "date-fns";
 import { Exam, ExamCategory, CustomExamField } from "@/lib/types";
 import { useContext, useMemo, useState, useEffect } from "react";
@@ -51,6 +51,23 @@ import {
 import { Label } from "@/components/ui/label";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { IconPicker, IconName } from "../IconPicker";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
 
 const customFieldSchema = z.object({
   id: z.string(),
@@ -85,17 +102,44 @@ interface ExamDialogProps {
   exam?: Exam;
 }
 
+const SortableCustomField = ({ index, children }: { index: number, children: React.ReactNode }) => {
+    const { fields } = useFieldArray({ name: 'customFields' });
+    const fieldId = fields[index].id;
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: fieldId });
+
+    const style: React.CSSProperties = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 10 : 'auto',
+    };
+
+    return (
+        <div ref={setNodeRef} style={style} className="flex items-center gap-2">
+            <Button type="button" variant="ghost" size="icon" className="cursor-grab touch-none h-8 w-8" {...attributes} {...listeners}>
+                <GripVertical className="h-4 w-4" />
+            </Button>
+            <div className="flex-1">{children}</div>
+        </div>
+    );
+}
+
 export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
   const { subjects, examCategories, dispatch } = useContext(AppDataContext);
   const isEditing = !!exam;
   const isPast = isEditing && exam ? new Date(exam.date) < new Date() : false;
 
-  // State for creating/editing categories
   const [isCategoryCreatorOpen, setIsCategoryCreatorOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ExamCategory | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<ExamCategory | null>(null);
   const [categoryName, setCategoryName] = useState("");
   const [categoryOrder, setCategoryOrder] = useState(1);
+  
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   useEffect(() => {
       if (isCategoryCreatorOpen) {
@@ -130,10 +174,19 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
     },
   });
 
-  const { fields: customFields, append, remove } = useFieldArray({
+  const { fields: customFields, append, remove, move } = useFieldArray({
     control: form.control,
     name: "customFields",
   });
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (active.id !== over?.id) {
+        const oldIndex = customFields.findIndex((field) => field.id === active.id);
+        const newIndex = customFields.findIndex((field) => field.id === over!.id);
+        move(oldIndex, newIndex);
+    }
+  };
 
   useEffect(() => {
     if (isEditing && exam) {
@@ -548,102 +601,108 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
 
                 <div>
                   <h3 className="text-md font-medium mb-2">Additional Information</h3>
-                  <div className="space-y-4">
-                    {customFields.map((field, index) => (
-                      <div key={field.id} className="grid grid-cols-[auto_1fr_1fr_auto] gap-2 items-end p-2 border rounded-md">
-                           <FormField
-                            control={form.control}
-                            name={`customFields.${index}.icon`}
-                            render={({ field: iconField }) => (
-                              <FormItem>
-                                <FormLabel className="sr-only">Icon</FormLabel>
-                                <FormControl>
-                                  <IconPicker value={iconField.value as IconName} onChange={iconField.onChange} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`customFields.${index}.title`}
-                            render={({ field: titleField }) => (
-                              <FormItem>
-                                <FormLabel>Field Title</FormLabel>
-                                <FormControl>
-                                  <Input placeholder="e.g., Result Date" {...titleField} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                    <div className="space-y-4">
+                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                            <SortableContext items={customFields} strategy={verticalListSortingStrategy}>
+                                {customFields.map((field, index) => (
+                                    <SortableCustomField key={field.id} index={index}>
+                                        <div className="grid grid-cols-[auto_1fr_1fr_auto] gap-2 items-end p-2 border rounded-md bg-muted/50">
+                                            <FormField
+                                                control={form.control}
+                                                name={`customFields.${index}.icon`}
+                                                render={({ field: iconField }) => (
+                                                <FormItem>
+                                                    <FormLabel className="sr-only">Icon</FormLabel>
+                                                    <FormControl>
+                                                    <IconPicker value={iconField.value as IconName} onChange={iconField.onChange} />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                                )}
+                                            />
+                                            <FormField
+                                                control={form.control}
+                                                name={`customFields.${index}.title`}
+                                                render={({ field: titleField }) => (
+                                                <FormItem>
+                                                    <FormLabel>Field Title</FormLabel>
+                                                    <FormControl>
+                                                    <Input placeholder="e.g., Result Date" {...titleField} />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                                )}
+                                            />
 
-                          {field.type === 'text' ? (
-                              <FormField
-                                  control={form.control}
-                                  name={`customFields.${index}.value`}
-                                  render={({ field: valueField }) => (
-                                  <FormItem>
-                                      <FormLabel>Value</FormLabel>
-                                      <FormControl>
-                                      <Input placeholder="Enter value" {...valueField} />
-                                      </FormControl>
-                                      <FormMessage />
-                                  </FormItem>
-                                  )}
-                              />
-                          ) : (
-                               <FormField
-                                  control={form.control}
-                                  name={`customFields.${index}.value`}
-                                  render={({ field: valueField }) => (
-                                  <FormItem className="flex flex-col">
-                                      <FormLabel>Value</FormLabel>
-                                      <Popover>
-                                        <PopoverTrigger asChild>
-                                          <FormControl>
-                                            <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !valueField.value && "text-muted-foreground")}>
-                                              <CalendarIcon className="mr-2 h-4 w-4" />
-                                              {valueField.value ? format(new Date(valueField.value), "PPP") : <span>Pick a date</span>}
+                                            {field.type === 'text' ? (
+                                                <FormField
+                                                    control={form.control}
+                                                    name={`customFields.${index}.value`}
+                                                    render={({ field: valueField }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Value</FormLabel>
+                                                        <FormControl>
+                                                        <Input placeholder="Enter value" {...valueField} />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                    )}
+                                                />
+                                            ) : (
+                                                <FormField
+                                                    control={form.control}
+                                                    name={`customFields.${index}.value`}
+                                                    render={({ field: valueField }) => (
+                                                    <FormItem className="flex flex-col">
+                                                        <FormLabel>Value</FormLabel>
+                                                        <Popover>
+                                                            <PopoverTrigger asChild>
+                                                            <FormControl>
+                                                                <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !valueField.value && "text-muted-foreground")}>
+                                                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                                                {valueField.value ? format(new Date(valueField.value), "PPP") : <span>Pick a date</span>}
+                                                                </Button>
+                                                            </FormControl>
+                                                            </PopoverTrigger>
+                                                            <PopoverContent className="w-auto p-0">
+                                                            <Calendar
+                                                                mode="single"
+                                                                selected={valueField.value ? new Date(valueField.value) : undefined}
+                                                                onSelect={(date) => valueField.onChange(date?.toISOString())}
+                                                                initialFocus
+                                                            />
+                                                            </PopoverContent>
+                                                        </Popover>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                    )}
+                                                />
+                                            )}
+
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                                <Trash2 className="h-4 w-4 text-destructive" />
                                             </Button>
-                                          </FormControl>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                          <Calendar
-                                            mode="single"
-                                            selected={valueField.value ? new Date(valueField.value) : undefined}
-                                            onSelect={(date) => valueField.onChange(date?.toISOString())}
-                                            initialFocus
-                                          />
-                                        </PopoverContent>
-                                      </Popover>
-                                      <FormMessage />
-                                  </FormItem>
-                                  )}
-                              />
-                          )}
-
-                          <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                      </div>
-                    ))}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="outline" className="w-full">
-                          <PlusCircle className="mr-2 h-4 w-4" /> Add Custom Field
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'text', value: '', icon: undefined })}>
-                          <FileText className="mr-2 h-4 w-4" /> Text Field
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'date', value: new Date().toISOString(), icon: undefined })}>
-                          <CalendarFieldIcon className="mr-2 h-4 w-4" /> Date Field
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                                        </div>
+                                    </SortableCustomField>
+                                ))}
+                            </SortableContext>
+                        </DndContext>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button type="button" variant="outline" className="w-full">
+                                <PlusCircle className="mr-2 h-4 w-4" /> Add Custom Field
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'text', value: '', icon: undefined })}>
+                                <FileText className="mr-2 h-4 w-4" /> Text Field
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'date', value: new Date().toISOString(), icon: 'Calendar' })}>
+                                <CalendarFieldIcon className="mr-2 h-4 w-4" /> Date Field
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 </div>
                 
                 <Separator />
