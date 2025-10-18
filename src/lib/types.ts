@@ -63,9 +63,6 @@ export interface Exam {
   isCompleted: boolean;
   marksObtained?: number | null;
   totalMarks?: number | null;
-  examPeriodTitle?: string | null;
-  startDate?: string | null;
-  endDate?: string | null;
   isEligible?: boolean;
   showEligibility?: boolean;
   examFee?: number | null;
@@ -107,8 +104,14 @@ export interface StudyTask {
   isArchived?: boolean; // To hide overdue tasks that have been moved
 }
 
+export interface WeeklyGoal {
+    id: string; // Typically 'week-YYYY-WW'
+    year: number;
+    weekNumber: number;
+    goal: number; // in hours
+}
+
 export interface UserSettings {
     id: string;
-    weeklyStudyGoal: number; // in hours
     lastWeekGoalMetShown: string; // ISO date string
 }

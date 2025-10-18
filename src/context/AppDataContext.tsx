@@ -2,7 +2,7 @@
 "use client";
 
 import { createContext, useReducer, useEffect, ReactNode, useContext, useMemo } from "react";
-import { Subject, Exam, Resource, Paper, Chapter, StudyTask, TimeLog, ProgressItem, TodoItem, UserSettings, ExamCategory } from "@/lib/types";
+import { Subject, Exam, Resource, Paper, Chapter, StudyTask, TimeLog, ProgressItem, TodoItem, UserSettings, ExamCategory, WeeklyGoal } from "@/lib/types";
 import { initialData } from "@/lib/data";
 import { v4 as uuidv4 } from 'uuid';
 import { useFirebase, useUser } from "@/firebase";
@@ -27,6 +27,7 @@ type AppState = {
   examCategories: ExamCategory[];
   resources: Resource[];
   tasks: StudyTask[];
+  weeklyGoals: WeeklyGoal[];
   settings: UserSettings;
 };
 
@@ -71,6 +72,7 @@ type Action =
   | { type: "UPDATE_PROGRESS_ITEM"; payload: { subjectId: string, paperId: string, chapterId: string, progressItem: ProgressItem } }
   | { type: "DELETE_PROGRESS_ITEM"; payload: { subjectId: string, paperId: string, chapterId: string, progressItemId: string } }
   | { type: "TOGGLE_TODO"; payload: { subjectId: string, paperId: string, chapterId: string, progressItemId: string, todoId: string, completed: boolean } }
+  | { type: "UPDATE_WEEKLY_GOAL"; payload: WeeklyGoal }
   | { type: "UPDATE_SETTINGS"; payload: Partial<UserSettings> };
 
 
@@ -88,6 +90,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
           timeLogs: task.timeLogs || [],
         })),
         resources: action.payload.resources || state.resources || [],
+        weeklyGoals: action.payload.weeklyGoals || state.weeklyGoals || [],
         settings: action.payload.settings ? { ...state.settings, ...action.payload.settings } : state.settings,
       };
     case "ADD_SUBJECT":
@@ -328,7 +331,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
         };
         return { ...state, resources: [...state.resources, newResource] };
     }
-    case "REORDER_RESOURCES":
+     case "REORDER_RESOURCES":
       return { ...state, resources: action.payload.map((r, index) => ({ ...r, order: index + 1 })) };
     case "DELETE_RESOURCE":
       return { ...state, resources: state.resources.filter(n => n.id !== action.payload.id) };
@@ -451,6 +454,13 @@ const appReducer = (state: AppState, action: Action): AppState => {
             )
         };
     }
+    case "UPDATE_WEEKLY_GOAL": {
+        const goalExists = state.weeklyGoals.some(g => g.id === action.payload.id);
+        const weeklyGoals = goalExists
+            ? state.weeklyGoals.map(g => g.id === action.payload.id ? action.payload : g)
+            : [...state.weeklyGoals, action.payload];
+        return { ...state, weeklyGoals };
+    }
     case "UPDATE_SETTINGS":
         return { ...state, settings: { ...state.settings, ...action.payload } };
     default:
@@ -464,9 +474,9 @@ const initialState: AppState = {
   examCategories: [],
   resources: [],
   tasks: [],
+  weeklyGoals: [],
   settings: {
     id: 'user-settings',
-    weeklyStudyGoal: 10, // Default goal
     lastWeekGoalMetShown: new Date(0).toISOString(),
   },
 };
@@ -477,6 +487,7 @@ export const AppDataContext = createContext<{
   examCategories: ExamCategory[];
   resources: Resource[];
   tasks: StudyTask[];
+  weeklyGoals: WeeklyGoal[];
   settings: UserSettings;
   dispatch: React.Dispatch<Action>;
 }>({
@@ -517,14 +528,16 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
           const examCategoriesCol = collection(firestore, `users/${user.uid}/examCategories`);
           const resourcesCol = collection(firestore, `users/${user.uid}/resources`);
           const tasksCol = collection(firestore, `users/${user.uid}/tasks`);
+          const weeklyGoalsCol = collection(firestore, `users/${user.uid}/weeklyGoals`);
           
-          const [subjectsSnapshot, examsSnapshot, examCategoriesSnapshot, resourcesSnapshot, tasksSnapshot, settingsSnapshot] = await Promise.all([
+          const [subjectsSnapshot, examsSnapshot, examCategoriesSnapshot, resourcesSnapshot, tasksSnapshot, settingsSnapshot, weeklyGoalsSnapshot] = await Promise.all([
             getDocs(subjectsCol),
             getDocs(examsCol),
             getDocs(examCategoriesCol),
             getDocs(resourcesCol),
             getDocs(tasksCol),
             getDocs(collection(firestore, `users/${user.uid}/settings`)),
+            getDocs(weeklyGoalsCol),
           ]);
 
           const subjects = subjectsSnapshot.docs.map(doc => doc.data() as Subject);
@@ -532,6 +545,7 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
           const examCategories = examCategoriesSnapshot.docs.map(doc => doc.data() as ExamCategory);
           const resources = resourcesSnapshot.docs.map(doc => doc.data() as Resource);
           const tasks = tasksSnapshot.docs.map(doc => ({ ...doc.data(), timeLogs: doc.data().timeLogs || [] }) as StudyTask);
+          const weeklyGoals = weeklyGoalsSnapshot.docs.map(doc => doc.data() as WeeklyGoal);
 
           let settings: UserSettings;
           if (settingsSnapshot.empty || !settingsSnapshot.docs[0].exists()) {
@@ -541,7 +555,7 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
              settings = settingsSnapshot.docs[0].data() as UserSettings;
           }
 
-          const onlineState = { subjects, exams, examCategories, resources, tasks, settings };
+          const onlineState = { subjects, exams, examCategories, resources, tasks, weeklyGoals, settings };
           // Sync with online state
           dispatch({ type: "SET_STATE", payload: onlineState });
           localStorage.setItem(`appData-${user.uid}`, JSON.stringify(onlineState));
@@ -723,6 +737,9 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
                     }
                     break;
                 }
+                case "UPDATE_WEEKLY_GOAL":
+                    setDocumentNonBlocking(firestore, `users/${userId}/weeklyGoals`, action.payload.id, action.payload);
+                    break;
                 case "UPDATE_SETTINGS": {
                     setDocumentNonBlocking(firestore, `users/${userId}/settings`, 'user-settings', newState.settings);
                     break;

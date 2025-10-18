@@ -136,15 +136,6 @@ function ExamItem({ exam }: ExamItemProps) {
             <p className={cn("flex items-center gap-2 pt-2 text-base font-semibold", isPast ? "text-foreground" : "text-primary")}>
               <Calendar className="h-4 w-4" /> {format(new Date(exam.date), "d MMMM, yyyy, p")}
             </p>
-            {exam.startDate && exam.endDate && (
-              <div className="pt-1 mb-[10px]">
-                <p className="font-semibold text-foreground text-sm mb-[10px]">{exam.examPeriodTitle}</p>
-                <p className={cn("flex items-center gap-2 text-sm font-bold", isPast ? "text-muted-foreground" : "text-primary/90")}>
-                  <CalendarRange className="h-4 w-4" /> 
-                  {format(new Date(exam.startDate), "d MMM")} - {format(new Date(exam.endDate), "d MMM, yyyy")}
-                </p>
-              </div>
-            )}
             {exam.examFee != null && exam.examFee > 0 && (
                 <div className="flex items-center gap-4 text-sm font-medium pt-2">
                     <span>Fee: <span className="font-bold">{exam.examFee}</span></span>

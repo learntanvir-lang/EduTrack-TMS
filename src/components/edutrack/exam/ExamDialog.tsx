@@ -37,7 +37,6 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { DateRange } from "react-day-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
@@ -63,11 +62,6 @@ const examSchema = z.object({
   isCompleted: z.boolean(),
   marksObtained: z.coerce.number().optional(),
   totalMarks: z.coerce.number().optional(),
-  examPeriodTitle: z.string().optional(),
-  dateRange: z.object({
-    from: z.date().optional(),
-    to: z.date().optional(),
-  }).optional(),
   isEligible: z.boolean().optional(),
   showEligibility: z.boolean().optional(),
   examFee: z.coerce.number().optional(),
@@ -119,11 +113,6 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
       isCompleted: false,
       marksObtained: undefined,
       totalMarks: undefined,
-      examPeriodTitle: "",
-      dateRange: {
-        from: undefined,
-        to: undefined,
-      },
       isEligible: false,
       showEligibility: true,
       examFee: undefined,
@@ -144,11 +133,6 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
         isCompleted: exam.isCompleted,
         marksObtained: exam.marksObtained ?? undefined,
         totalMarks: exam.totalMarks ?? undefined,
-        examPeriodTitle: exam.examPeriodTitle ?? "",
-        dateRange: {
-            from: exam.startDate ? new Date(exam.startDate) : undefined,
-            to: exam.endDate ? new Date(exam.endDate) : undefined,
-        },
         isEligible: exam.isEligible,
         showEligibility: exam.showEligibility ?? true,
         examFee: exam.examFee ?? undefined,
@@ -165,11 +149,6 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
         isCompleted: false,
         marksObtained: undefined,
         totalMarks: undefined,
-        examPeriodTitle: "",
-        dateRange: {
-            from: undefined,
-            to: undefined,
-        },
         isEligible: false,
         showEligibility: true,
         examFee: undefined,
@@ -212,9 +191,6 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
       isCompleted: values.isCompleted || false,
       marksObtained: values.isCompleted && typeof values.marksObtained === 'number' && !isNaN(values.marksObtained) ? values.marksObtained : null,
       totalMarks: values.isCompleted && typeof values.totalMarks === 'number' && !isNaN(values.totalMarks) ? values.totalMarks : null,
-      examPeriodTitle: values.examPeriodTitle || null,
-      startDate: values.dateRange?.from?.toISOString() || null,
-      endDate: values.dateRange?.to?.toISOString() || null,
       isEligible: values.isEligible ?? false,
       showEligibility: values.showEligibility ?? true,
       examFee: typeof values.examFee === 'number' && !isNaN(values.examFee) ? values.examFee : null,
@@ -318,7 +294,7 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
                                                         <span className="flex-1">{category.name}</span>
                                                         <DropdownMenu>
                                                           <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100">
+                                                            <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
                                                               <MoreVertical className="h-4 w-4" />
                                                             </Button>
                                                           </DropdownMenuTrigger>
@@ -544,72 +520,6 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
                         <FormControl>
                           <Input type="time" {...field} value={field.value || ""} />
                         </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <Separator />
-                <div className="space-y-4 rounded-md border p-4">
-                  <h3 className="text-lg font-medium">Exam Period (Optional)</h3>
-                   <FormField
-                      control={form.control}
-                      name="examPeriodTitle"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Period Title</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g., Final Exams" {...field} value={field.value ?? ''} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  <FormField
-                    control={form.control}
-                    name="dateRange"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Start & End Date</FormLabel>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                id="date"
-                                variant={"outline"}
-                                className={cn(
-                                  "w-full justify-start text-left font-normal",
-                                  !field.value?.from && "text-muted-foreground"
-                                )}
-                              >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {field.value?.from ? (
-                                  field.value.to ? (
-                                    <>
-                                      {format(field.value.from, "LLL dd, y")} -{" "}
-                                      {format(field.value.to, "LLL dd, y")}
-                                    </>
-                                  ) : (
-                                    format(field.value.from, "LLL dd, y")
-                                  )
-                                ) : (
-                                  <span>Pick a date range</span>
-                                )}
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              initialFocus
-                              mode="range"
-                              defaultMonth={field.value?.from}
-                              selected={field.value as DateRange}
-                              onSelect={field.onChange}
-                              numberOfMonths={2}
-                            />
-                          </PopoverContent>
-                        </Popover>
                         <FormMessage />
                       </FormItem>
                     )}
