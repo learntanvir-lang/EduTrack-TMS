@@ -168,10 +168,10 @@ function ExamItem({ exam }: ExamItemProps) {
 
             <div className="space-y-2">
                  <p className={cn("flex items-center gap-2 text-base font-semibold", isPast ? "text-foreground" : "text-primary")}>
-                    <Calendar className="h-4 w-4" /> {format(new Date(exam.date), "d MMMM, yyyy")}
+                    <Calendar className="h-4 w-4" /> Exam Date: {format(new Date(exam.date), "d MMMM, yyyy")}
                 </p>
                 <p className={cn("flex items-center gap-2 text-base font-semibold", isPast ? "text-foreground" : "text-primary")}>
-                    <Clock className="h-4 w-4" /> {format(new Date(exam.date), "p")}
+                    <Clock className="h-4 w-4" /> Exam Time: {format(new Date(exam.date), "p")}
                 </p>
             </div>
 
