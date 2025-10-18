@@ -52,14 +52,6 @@ export interface ExamCategory {
     order: number;
 }
 
-export interface CustomExamField {
-  id: string;
-  title: string;
-  type: 'text' | 'date';
-  value: string; // Store date as ISO string
-  icon?: string;
-}
-
 export interface Exam {
   id: string;
   name: string;
@@ -75,7 +67,6 @@ export interface Exam {
   showEligibility?: boolean;
   examFee?: number | null;
   isFeePaid?: boolean;
-  customFields?: CustomExamField[];
 }
 
 export interface Resource {

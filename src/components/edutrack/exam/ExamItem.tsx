@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ExamDialog } from "./ExamDialog";
-import { Pen, Calendar, Check, X, Trash2, Award, ShieldCheck, ShieldAlert, FileText, Clock } from "lucide-react";
+import { Pen, Calendar, Check, X, Trash2, Award, ShieldCheck, ShieldAlert, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Countdown } from "../Countdown";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
 import { DeleteConfirmationDialog } from "../DeleteConfirmationDialog";
-import { getIcon, IconName } from "../IconPicker";
 import { Separator } from "@/components/ui/separator";
 
 interface ExamItemProps {
@@ -89,15 +88,6 @@ function ExamItem({ exam }: ExamItemProps) {
               <CardTitle className="font-bold text-xl text-foreground">
                 {exam.name}
               </CardTitle>
-               {exam.showEligibility && (
-                 <Badge variant="outline" className={cn(
-                     "text-xs font-bold pointer-events-none", 
-                     exam.isEligible ? "bg-green-100 text-green-800 border-green-200" : "bg-red-100 text-red-800 border-red-200"
-                  )}>
-                    {exam.isEligible ? <ShieldCheck className="h-3 w-3 mr-1" /> : <ShieldAlert className="h-3 w-3 mr-1" />}
-                    {exam.isEligible ? 'Eligible' : 'Not Eligible'}
-                </Badge>
-              )}
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -123,6 +113,15 @@ function ExamItem({ exam }: ExamItemProps) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4 px-6 pb-4 flex-grow">
+            {exam.showEligibility && (
+                <Badge variant="outline" className={cn(
+                    "text-xs font-bold pointer-events-none", 
+                    exam.isEligible ? "bg-green-100 text-green-800 border-green-200" : "bg-red-100 text-red-800 border-red-200"
+                )}>
+                    {exam.isEligible ? <ShieldCheck className="h-3 w-3 mr-1" /> : <ShieldAlert className="h-3 w-3 mr-1" />}
+                    {exam.isEligible ? 'Eligible' : 'Not Eligible'}
+                </Badge>
+            )}
            <div className="space-y-2 text-sm text-muted-foreground">
               {(examDetailsBySubject.length > 0 ? examDetailsBySubject : (exam.subjectIds || []).map(sId => ({subjectName: subjects.find(s => s.id === sId)?.name, chapters: ''}))).map((detail, index) => detail && detail.subjectName && (
                 <Badge key={index} variant={isPast ? (exam.isCompleted ? 'default' : 'destructive') : 'secondary'} className={cn('px-3 py-1 text-sm', 
@@ -144,22 +143,6 @@ function ExamItem({ exam }: ExamItemProps) {
                                 {exam.isFeePaid ? ' Paid' : ' Not Paid'}
                             </span>
                         </span>
-                    </div>
-                )}
-                {exam.customFields && exam.customFields.length > 0 && (
-                    <div className="pt-2 space-y-1">
-                    {exam.customFields.map(field => {
-                        const Icon = getIcon(field.icon as IconName);
-                        return (
-                            <p key={field.id} className="text-sm flex items-center gap-2">
-                            {Icon ? <Icon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
-                            <span className="font-semibold">{field.title}:</span>
-                            <span>
-                                {field.type === 'date' ? format(new Date(field.value), "d MMM, yyyy") : field.value}
-                            </span>
-                            </p>
-                        )
-                    })}
                     </div>
                 )}
             </div>

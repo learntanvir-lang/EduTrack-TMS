@@ -40,19 +40,6 @@
         "email"
       ]
     },
-    "CustomExamField": {
-      "title": "Custom Exam Field",
-      "type": "object",
-      "description": "A custom field for an exam.",
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "type": { "type": "string", "enum": ["text", "date"] },
-        "value": { "type": "string" },
-        "icon": { "type": "string", "description": "Optional icon name for the field." }
-      },
-      "required": ["id", "title", "type", "value"]
-    },
     "Exam": {
       "title": "Exam",
       "type": "object",
@@ -71,11 +58,7 @@
         "isEligible": { "type": "boolean" },
         "showEligibility": { "type": "boolean" },
         "examFee": { "type": ["number", "null"] },
-        "isFeePaid": { "type": "boolean" },
-        "customFields": {
-          "type": "array",
-          "items": { "$ref": "#/entities/CustomExamField" }
-        }
+        "isFeePaid": { "type": "boolean" }
       },
       "required": ["id", "name", "date", "createdAt", "isCompleted"]
     },
