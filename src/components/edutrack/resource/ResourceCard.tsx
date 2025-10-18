@@ -1,19 +1,24 @@
 
 "use client";
 
-import { useState, useContext, memo } from 'react';
+import { useState, useContext } from 'react';
 import Link from 'next/link';
 import { Resource, ResourceLink as TResourceLink } from '@/lib/types';
 import { AppDataContext } from '@/context/AppDataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreVertical, Pen, Trash2, Link as LinkIcon, PlusCircle, Edit, ExternalLink, Copy } from 'lucide-react';
+import { MoreVertical, Pen, Trash2, Link as LinkIcon, PlusCircle, Edit, ExternalLink, Copy, GripVertical } from 'lucide-react';
 import { ResourceDialog } from './ResourceDialog';
 import { DeleteConfirmationDialog } from '../DeleteConfirmationDialog';
 import { LinkDialog } from './LinkDialog';
 import { v4 as uuidv4 } from 'uuid';
 import { getIcon, IconName } from '../IconPicker';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+
 
 interface ResourceCardProps {
     resource: Resource;
@@ -26,6 +31,22 @@ function ResourceCard({ resource }: ResourceCardProps) {
     const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
     const [editingLink, setEditingLink] = useState<TResourceLink | undefined>(undefined);
     const [deletingLink, setDeletingLink] = useState<TResourceLink | null>(null);
+
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({id: resource.id});
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 10 : 'auto',
+        opacity: isDragging ? 0.7 : 1,
+    };
 
     const handleDeleteResource = () => {
         dispatch({ type: "DELETE_RESOURCE", payload: { id: resource.id } });
@@ -76,6 +97,7 @@ function ResourceCard({ resource }: ResourceCardProps) {
 
     return (
         <>
+            <div ref={setNodeRef} style={style} className="touch-none">
             <Card className="flex flex-col overflow-hidden rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card border-border/50 group">
                 <div className="relative aspect-video w-full overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -85,7 +107,15 @@ function ResourceCard({ resource }: ResourceCardProps) {
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                    <div className="absolute top-2 right-2">
+                    <div className="absolute top-2 left-2">
+                        <Badge className="font-mono text-lg bg-primary/80 text-primary-foreground backdrop-blur-sm">
+                            {resource.order}
+                        </Badge>
+                    </div>
+                    <div className="absolute top-2 right-2 flex items-center gap-1">
+                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-primary/80 text-primary-foreground backdrop-blur-sm hover:bg-primary hover:text-primary-foreground cursor-grab" {...attributes} {...listeners}>
+                            <GripVertical className="h-4 w-4" />
+                         </Button>
                          <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-primary/80 text-primary-foreground backdrop-blur-sm hover:bg-primary hover:text-primary-foreground">
@@ -122,14 +152,12 @@ function ResourceCard({ resource }: ResourceCardProps) {
                         <div className="space-y-2">
                              {resource.links.map(link => {
                                 const Icon = getIcon(link.icon as IconName);
-                                // The user's old data used `title` but the new data uses `description`.
-                                const linkText = (link as any).description || (link as any).title;
                                 return (
                                 <div key={link.id} className="group/link flex items-center gap-1 rounded-md transition-colors border bg-primary/10 hover:bg-primary/20 border-border hover:border-primary">
                                     <Button variant="ghost" size="sm" className="w-full justify-start gap-2 flex-grow text-primary hover:bg-transparent hover:text-primary" asChild>
                                         <Link href={link.url} target="_blank" rel="noopener noreferrer">
                                             {Icon ? <Icon className="h-4 w-4 flex-shrink-0" /> : <ExternalLink className="h-4 w-4 flex-shrink-0" />}
-                                            <span className="truncate">{linkText}</span>
+                                            <span className="truncate">{link.description}</span>
                                         </Link>
                                     </Button>
                                     <DropdownMenu>
@@ -168,7 +196,7 @@ function ResourceCard({ resource }: ResourceCardProps) {
                     </Button>
                 </CardFooter>
             </Card>
-
+            </div>
             <ResourceDialog
                 open={isEditDialogOpen}
                 onOpenChange={setIsEditDialogOpen}
@@ -201,4 +229,4 @@ function ResourceCard({ resource }: ResourceCardProps) {
     );
 }
 
-export default memo(ResourceCard);
+export default ResourceCard;

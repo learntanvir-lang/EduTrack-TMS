@@ -79,6 +79,7 @@ export interface Resource {
   imageUrl: string;
   links: ResourceLink[];
   createdAt: string; // ISO 8601 format
+  order: number;
 }
 
 export interface TimeLog {
