@@ -3,7 +3,7 @@
 "use client";
 
 import { z } from "zod";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Dialog,
@@ -27,9 +27,9 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { CalendarIcon, Check, ChevronsUpDown, X, Eye, EyeOff, PlusCircle, MoreVertical, Edit, Trash2 } from "lucide-react";
+import { CalendarIcon, Check, ChevronsUpDown, X, Eye, EyeOff, PlusCircle, MoreVertical, Edit, Trash2, FileText, Calendar as CalendarFieldIcon, Droplet } from "lucide-react";
 import { format } from "date-fns";
-import { Exam, ExamCategory } from "@/lib/types";
+import { Exam, ExamCategory, CustomExamField } from "@/lib/types";
 import { useContext, useMemo, useState, useEffect } from "react";
 import { AppDataContext } from "@/context/AppDataContext";
 import { v4 as uuidv4 } from 'uuid';
@@ -51,6 +51,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
+const customFieldSchema = z.object({
+  id: z.string(),
+  title: z.string().min(1, "Field title is required"),
+  type: z.enum(['text', 'date']),
+  value: z.string().min(1, "Field value is required"),
+});
 
 const examSchema = z.object({
   name: z.string().min(1, "Exam name is required"),
@@ -66,6 +72,7 @@ const examSchema = z.object({
   showEligibility: z.boolean().optional(),
   examFee: z.coerce.number().optional(),
   isFeePaid: z.boolean().optional(),
+  customFields: z.array(customFieldSchema).optional(),
 });
 
 type ExamFormValues = z.infer<typeof examSchema>;
@@ -117,7 +124,13 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
       showEligibility: true,
       examFee: undefined,
       isFeePaid: false,
+      customFields: [],
     },
+  });
+
+  const { fields: customFields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "customFields",
   });
 
   useEffect(() => {
@@ -137,6 +150,7 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
         showEligibility: exam.showEligibility ?? true,
         examFee: exam.examFee ?? undefined,
         isFeePaid: exam.isFeePaid,
+        customFields: exam.customFields || [],
       })
     } else {
       form.reset({
@@ -153,6 +167,7 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
         showEligibility: true,
         examFee: undefined,
         isFeePaid: false,
+        customFields: [],
       })
     }
   }, [exam, isEditing, form, open]);
@@ -195,6 +210,7 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
       showEligibility: values.showEligibility ?? true,
       examFee: typeof values.examFee === 'number' && !isNaN(values.examFee) ? values.examFee : null,
       isFeePaid: values.isFeePaid ?? false,
+      customFields: values.customFields || [],
     };
     
     dispatch({
@@ -525,6 +541,97 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
                     )}
                   />
                 </div>
+                
+                <Separator />
+
+                <div>
+                  <h3 className="text-md font-medium mb-2">Additional Information</h3>
+                  <div className="space-y-4">
+                    {customFields.map((field, index) => (
+                      <div key={field.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end p-2 border rounded-md">
+                          <FormField
+                            control={form.control}
+                            name={`customFields.${index}.title`}
+                            render={({ field: titleField }) => (
+                              <FormItem>
+                                <FormLabel>Field Title</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="e.g., Result Date" {...titleField} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          {field.type === 'text' ? (
+                              <FormField
+                                  control={form.control}
+                                  name={`customFields.${index}.value`}
+                                  render={({ field: valueField }) => (
+                                  <FormItem>
+                                      <FormLabel>Value</FormLabel>
+                                      <FormControl>
+                                      <Input placeholder="Enter value" {...valueField} />
+                                      </FormControl>
+                                      <FormMessage />
+                                  </FormItem>
+                                  )}
+                              />
+                          ) : (
+                               <FormField
+                                  control={form.control}
+                                  name={`customFields.${index}.value`}
+                                  render={({ field: valueField }) => (
+                                  <FormItem className="flex flex-col">
+                                      <FormLabel>Value</FormLabel>
+                                      <Popover>
+                                        <PopoverTrigger asChild>
+                                          <FormControl>
+                                            <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !valueField.value && "text-muted-foreground")}>
+                                              <CalendarIcon className="mr-2 h-4 w-4" />
+                                              {valueField.value ? format(new Date(valueField.value), "PPP") : <span>Pick a date</span>}
+                                            </Button>
+                                          </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0">
+                                          <Calendar
+                                            mode="single"
+                                            selected={valueField.value ? new Date(valueField.value) : undefined}
+                                            onSelect={(date) => valueField.onChange(date?.toISOString())}
+                                            initialFocus
+                                          />
+                                        </PopoverContent>
+                                      </Popover>
+                                      <FormMessage />
+                                  </FormItem>
+                                  )}
+                              />
+                          )}
+
+                          <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                      </div>
+                    ))}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button type="button" variant="outline" className="w-full">
+                          <PlusCircle className="mr-2 h-4 w-4" /> Add Custom Field
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'text', value: '' })}>
+                          <FileText className="mr-2 h-4 w-4" /> Text Field
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => append({ id: uuidv4(), title: '', type: 'date', value: new Date().toISOString() })}>
+                          <CalendarFieldIcon className="mr-2 h-4 w-4" /> Date Field
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+                
+                <Separator />
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                     <FormField

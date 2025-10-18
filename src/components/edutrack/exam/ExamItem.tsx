@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ExamDialog } from "./ExamDialog";
-import { Pen, Calendar, Check, X, Trash2, Award, CalendarRange, ShieldCheck, ShieldAlert } from "lucide-react";
+import { Pen, Calendar, Check, X, Trash2, Award, ShieldCheck, ShieldAlert, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Countdown } from "../Countdown";
 import { Badge } from "@/components/ui/badge";
@@ -146,6 +146,19 @@ function ExamItem({ exam }: ExamItemProps) {
                     </span>
                 </div>
             )}
+             {exam.customFields && exam.customFields.length > 0 && (
+                <div className="pt-2 space-y-1">
+                  {exam.customFields.map(field => (
+                    <p key={field.id} className="text-sm flex items-center gap-2">
+                      <FileText className="h-3 w-3" />
+                      <span className="font-semibold">{field.title}:</span>
+                      <span>
+                        {field.type === 'date' ? format(new Date(field.value), "d MMM, yyyy") : field.value}
+                      </span>
+                    </p>
+                  ))}
+                </div>
+              )}
           </div>
           {!isPast ? (
             <Countdown 
