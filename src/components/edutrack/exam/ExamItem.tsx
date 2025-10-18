@@ -23,7 +23,7 @@ import {
 import { MoreHorizontal } from "lucide-react";
 import { DeleteConfirmationDialog } from "../DeleteConfirmationDialog";
 import { getIcon, IconName } from "../IconPicker";
-import { Separator } from "../ui/separator";
+import { Separator } from "@/components/ui/separator";
 
 interface ExamItemProps {
   exam: Exam;
@@ -241,4 +241,3 @@ function ExamItem({ exam }: ExamItemProps) {
   );
 }
 export default memo(ExamItem);
-
