@@ -316,7 +316,7 @@ export function ExamDialog({ open, onOpenChange, exam }: ExamDialogProps) {
                                                     >
                                                         <Check className={cn("mr-2 h-4 w-4", category.id === field.value ? "opacity-100" : "opacity-0")} />
                                                         <span className="flex-1">{category.name}</span>
-                                                        <DropdownMenu onOpenChange={(e) => e.stopPropagation()}>
+                                                        <DropdownMenu>
                                                           <DropdownMenuTrigger asChild>
                                                             <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100">
                                                               <MoreVertical className="h-4 w-4" />
