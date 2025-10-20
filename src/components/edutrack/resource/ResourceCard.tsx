@@ -18,19 +18,23 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { useInView } from '@/hooks/useInView';
 
 
 interface ResourceCardProps {
     resource: Resource;
+    index: number;
 }
 
-function ResourceCard({ resource }: ResourceCardProps) {
+function ResourceCard({ resource, index }: ResourceCardProps) {
     const { dispatch } = useContext(AppDataContext);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
     const [editingLink, setEditingLink] = useState<TResourceLink | undefined>(undefined);
     const [deletingLink, setDeletingLink] = useState<TResourceLink | null>(null);
+    const [cardRef, isCardInView] = useInView({ triggerOnce: true, threshold: 0.1 });
+
 
     const {
         attributes,
@@ -97,7 +101,14 @@ function ResourceCard({ resource }: ResourceCardProps) {
 
     return (
         <>
-            <div ref={setNodeRef} style={style} className="touch-none">
+            <div 
+                ref={cardRef} 
+                style={style} 
+                className={cn(
+                    "touch-none transition-all duration-700 opacity-0", 
+                    isCardInView && "animate-fade-in-from-bottom opacity-100"
+                )}
+            >
             <Card className="flex flex-col overflow-hidden rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card border-border/50 group">
                 <div className="relative aspect-video w-full overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

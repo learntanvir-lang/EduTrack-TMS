@@ -107,8 +107,8 @@ export default function ResourcesPage() {
               strategy={rectSortingStrategy}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {sortedResources.map((resource) => (
-                      <ResourceCard key={resource.id} resource={resource} />
+                  {sortedResources.map((resource, index) => (
+                      <ResourceCard key={resource.id} resource={resource} index={index} />
                   ))}
               </div>
             </SortableContext>
