@@ -102,12 +102,13 @@ function ResourceCard({ resource, index }: ResourceCardProps) {
     return (
         <>
             <div 
-                ref={cardRef} 
+                ref={setNodeRef} 
                 style={style} 
                 className={cn(
                     "touch-none transition-all duration-700 opacity-0", 
                     isCardInView && "animate-fade-in-from-bottom opacity-100"
                 )}
+                style={{ ...style, animationDelay: `${index * 0.05}s` }}
             >
             <Card className="flex flex-col overflow-hidden rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card border-border/50 group">
                 <div className="relative aspect-video w-full overflow-hidden">
@@ -118,11 +119,6 @@ function ResourceCard({ resource, index }: ResourceCardProps) {
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                    <div className="absolute top-2 left-2">
-                        <Badge className="font-mono text-lg bg-primary/80 text-primary-foreground backdrop-blur-sm">
-                            {resource.order}
-                        </Badge>
-                    </div>
                     <div className="absolute top-2 right-2 flex items-center gap-1">
                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-primary/80 text-primary-foreground backdrop-blur-sm hover:bg-primary hover:text-primary-foreground cursor-grab" {...attributes} {...listeners}>
                             <GripVertical className="h-4 w-4" />
@@ -241,3 +237,5 @@ function ResourceCard({ resource, index }: ResourceCardProps) {
 }
 
 export default ResourceCard;
+
+    
