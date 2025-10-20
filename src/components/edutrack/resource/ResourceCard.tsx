@@ -102,7 +102,7 @@ function ResourceCard({ resource, index }: ResourceCardProps) {
     return (
         <>
             <div 
-                ref={setNodeRef} 
+                ref={cardRef} 
                 style={style} 
                 className={cn(
                     "touch-none transition-all duration-700 opacity-0", 
